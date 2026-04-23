@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruta V - Diagnóstico Vocacional de Alta Profundidad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            scroll-behavior: smooth;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .progress-bar-inner {
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover {
+            transform: translateX(5px);
+        }
+        @media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <div id="app" class="max-w-6xl mx-auto min-h-screen flex flex-col p-4 md:p-8">
+        
+        <!-- Navegación -->
+        <nav class="flex justify-between items-center mb-8 no-print">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-indigo-200">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                </div>
+                <div>
+                    <span class="block font-black text-xl tracking-tight text-slate-900 leading-none">Ruta<span class="text-indigo-600">V</span></span>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Elite Diagnostic v3.0</span>
+                </div>
+            </div>
+            <div id="nav-step" class="hidden md:flex space-x-6 text-xs font-bold text-slate-400 uppercase tracking-tighter">
+                <div class="step-indicator" id="step-int">Intereses</div>
+                <div class="step-indicator" id="step-ski">Habilidades</div>
+                <div class="step-indicator" id="step-val">Valores</div>
+                <div class="step-indicator" id="step-dep">Específicos</div>
+            </div>
+        </nav>
+
+        <main class="flex-grow flex items-center justify-center">
+
+            <!-- PANTALLA DE INICIO -->
+            <section id="screen-welcome" class="max-w-3xl w-full text-center space-y-10 fade-in">
+                <div class="space-y-6">
+                    <div class="inline-block px-4 py-1.5 bg-indigo-50 text-indigo-600 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100">Evaluación de Alta Profundidad</div>
+                    <h1 class="text-5xl md:text-7xl font-black text-slate-900 leading-[1.1]">No elijas una carrera. <span class="text-indigo-600 underline decoration-indigo-200">Diseña</span> tu futuro.</h1>
+                    <p class="text-xl text-slate-500 leading-relaxed max-w-2xl mx-auto">Este no es un test rápido. Es un diagnóstico exhaustivo de 60 puntos que analiza tu ADN vocacional, tus motivadores profundos y tu potencial de liderazgo y rendimiento.</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 flex flex-col md:flex-row items-center justify-center gap-8 shadow-sm">
+                    <div class="text-center">
+                        <p class="text-3xl font-black text-indigo-600">60</p>
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Reactivos</p>
+                    </div>
+                    <div class="w-px h-10 bg-slate-200 hidden md:block"></div>
+                    <div class="text-center">
+                        <p class="text-3xl font-black text-indigo-600">5</p>
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Dimensiones</p>
+                    </div>
+                    <div class="w-px h-10 bg-slate-200 hidden md:block"></div>
+                    <button onclick="startApp()" class="px-12 py-5 bg-indigo-600 text-white rounded-[2rem] font-bold text-lg shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition-all hover:-translate-y-1">Comenzar Análisis Profundo</button>
+                </div>
+            </section>
+
+            <!-- CONTENEDOR DEL CUESTIONARIO -->
+            <section id="screen-quiz" class="hidden w-full max-w-4xl fade-in">
+                <div class="mb-10">
+                    <div class="flex justify-between items-end mb-4">
+                        <div class="space-y-1">
+                            <span id="q-category" class="text-indigo-600 text-xs font-black uppercase tracking-widest">Cargando...</span>
+                            <h2 id="q-text" class="text-2xl md:text-4xl font-extrabold text-slate-900 leading-tight">...</h2>
+                        </div>
+                        <span id="q-counter" class="text-slate-400 font-bold text-sm bg-slate-100 px-3 py-1 rounded-full whitespace-nowrap">0 / 60</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-indigo-600 progress-bar-inner shadow-[0_0_10px_rgba(79,70,229,0.4)]" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 md:p-14 rounded-[3rem] shadow-2xl shadow-slate-200 border border-slate-100 min-h-[400px] flex flex-col">
+                    <div id="options-container" class="space-y-4 flex-grow">
+                        <!-- Las opciones se inyectan aquí -->
+                    </div>
+                    
+                    <div class="mt-12 flex justify-between items-center border-t border-slate-100 pt-8">
+                        <button id="btn-back" onclick="goBack()" class="flex items-center space-x-2 text-slate-400 font-bold hover:text-slate-600 transition-colors opacity-0 pointer-events-none">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                            <span>Anterior</span>
+                        </button>
+                        <p id="q-hint" class="text-xs text-slate-400 italic text-right max-w-[250px]">Responde con sinceridad, no hay respuestas correctas.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANTALLA DE RESULTADOS -->
+            <section id="screen-results" class="hidden w-full space-y-10 fade-in">
+                <!-- Header Resultados -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-slate-200 pb-10">
+                    <div class="space-y-2">
+                        <h2 class="text-indigo-600 font-black uppercase tracking-[0.2em] text-xs">Informe Analítico de Carrera</h2>
+                        <h1 class="text-4xl md:text-6xl font-black text-slate-900 leading-none">ADN Vocacional</h1>
+                    </div>
+                    <div class="flex gap-4 no-print">
+                        <button onclick="window.print()" class="px-6 py-3 bg-white border border-slate-200 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 shadow-sm flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2-2v4h10z"></path></svg>
+                            Imprimir Reporte
+                        </button>
+                        <button onclick="location.reload()" class="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-100">Nuevo Test</button>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-12 gap-8">
+                    <!-- Sidebar: Radar Chart -->
+                    <div class="lg:col-span-4 space-y-6">
+                        <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-100">
+                            <h3 class="font-black text-lg mb-6 uppercase tracking-wider text-slate-400">Perfil RIASEC</h3>
+                            <canvas id="resultChart" class="w-full"></canvas>
+                        </div>
+                        <div id="res-dominant-box" class="p-8 rounded-[2.5rem] text-white shadow-xl shadow-indigo-100">
+                            <span class="text-[10px] font-black uppercase tracking-widest opacity-70">Área Predominante</span>
+                            <h2 id="res-dominant-name" class="text-3xl font-black mb-4">...</h2>
+                            <p id="res-dominant-desc" class="text-sm opacity-90 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- Main: Analíticos -->
+                    <div class="lg:col-span-8 space-y-8">
+                        <div class="bg-white p-10 rounded-[3rem] shadow-xl border border-slate-100">
+                            <h3 class="text-2xl font-black mb-8 text-slate-900">Análisis Multidimensional</h3>
+                            <div id="res-detail-grid" class="grid md:grid-cols-2 gap-8">
+                                <!-- Se inyecta análisis -->
+                            </div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="flex justify-between items-center px-4">
+                                <h3 class="text-2xl font-black text-slate-900">Carreras Idóneas</h3>
+                                <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Basado en tu compatibilidad</span>
+                            </div>
+                            <div id="res-careers-grid" class="grid md:grid-cols-2 gap-4">
+                                <!-- Se inyectan carreras -->
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900 p-10 rounded-[3rem] text-white shadow-2xl">
+                            <h3 class="text-2xl font-bold mb-8">Plan de Acción Estratégico</h3>
+                            <div id="res-action-plan" class="grid md:grid-cols-2 gap-8">
+                                <!-- Se inyecta plan -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="mt-20 py-10 border-t border-slate-200 text-center no-print">
+            <p class="text-slate-400 text-xs font-bold uppercase tracking-widest">Ruta V © 2024 • Algoritmo de Orientación Vocacional Avanzada</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- DATA DEL CUESTIONARIO (60 Reactivos) ---
+        const RIASEC_MAP = {
+            R: { name: "Realista", color: "#f97316", desc: "Prefieres trabajar con manos, herramientas y objetos. Eres práctico y directo." },
+            I: { name: "Investigador", color: "#3b82f6", desc: "Disfrutas observar, aprender, investigar y analizar problemas abstractos." },
+            A: { name: "Artístico", color: "#ec4899", desc: "Valoras la autoexpresión, la estética y la libertad creativa sin estructuras fijas." },
+            S: { name: "Social", color: "#10b981", desc: "Tu enfoque es ayudar, curar, enseñar o colaborar con otras personas." },
+            E: { name: "Emprendedor", color: "#6366f1", desc: "Te gusta liderar, influir, persuadir y gestionar proyectos para alcanzar metas." },
+            C: { name: "Convencional", color: "#64748b", desc: "Prefieres el orden, los datos, el seguimiento de procesos y la precisión." }
+        };
+
+        const QUESTIONS = [
+            // INTERESES (RIASEC) - 30 Preguntas
+            { q: "¿Te gustaría aprender a reparar o mantener motores complejos?", cat: "Intereses", dim: "R", weight: 3 },
+            { q: "¿Disfrutarías analizando muestras biológicas en un laboratorio?", cat: "Intereses", dim: "I", weight: 3 },
+            { q: "¿Te atrae la idea de escribir un guion para una serie o película?", cat: "Intereses", dim: "A", weight: 3 },
+            { q: "¿Te sentirías realizado/a trabajando como voluntario/a en una zona de desastre?", cat: "Intereses", dim: "S", weight: 3 },
+            { q: "¿Te gustaría ser el responsable de cerrar grandes negocios internacionales?", cat: "Intereses", dim: "E", weight: 3 },
+            { q: "¿Disfrutas organizando cronogramas detallados y bases de datos?", cat: "Intereses", dim: "C", weight: 3 },
+            { q: "¿Te interesa aprender sobre carpintería o construcción avanzada?", cat: "Intereses", dim: "R", weight: 2 },
+            { q: "¿Te gusta leer sobre avances en física cuántica o astronomía?", cat: "Intereses", dim: "I", weight: 2 },
+            { q: "¿Pasarías horas diseñando la identidad visual de una marca?", cat: "Intereses", dim: "A", weight: 2 },
+            { q: "¿Te gustaría dar clases a niños con dificultades de aprendizaje?", cat: "Intereses", dim: "S", weight: 2 },
+            { q: "¿Te motiva la idea de dirigir una campaña política?", cat: "Intereses", dim: "E", weight: 2 },
+            { q: "¿Te sientes cómodo/a verificando que las facturas y presupuestos coincidan?", cat: "Intereses", dim: "C", weight: 2 },
+            { q: "¿Preferirías un trabajo donde manejes maquinaria pesada?", cat: "Intereses", dim: "R", weight: 2 },
+            { q: "¿Te intriga entender cómo funciona la inteligencia artificial desde el código?", cat: "Intereses", dim: "I", weight: 2 },
+            { q: "¿Te gustaría expresar tus emociones a través de la danza o el teatro?", cat: "Intereses", dim: "A", weight: 2 },
+            { q: "¿Te atrae la carrera de enfermería para cuidar a pacientes críticos?", cat: "Intereses", dim: "S", weight: 2 },
+            { q: "¿Te gustaría ser el CEO de una startup tecnológica?", cat: "Intereses", dim: "E", weight: 2 },
+            { q: "¿Preferirías trabajar en una oficina con procesos muy claros y definidos?", cat: "Intereses", dim: "C", weight: 2 },
+            { q: "¿Te gusta cultivar plantas o trabajar en temas de agricultura técnica?", cat: "Intereses", dim: "R", weight: 1 },
+            { q: "¿Te gusta realizar experimentos para probar una teoría?", cat: "Intereses", dim: "I", weight: 1 },
+            { q: "¿Te gustaría diseñar ropa o accesorios de moda?", cat: "Intereses", dim: "A", weight: 1 },
+            { q: "¿Disfrutarías asesorando a personas en temas de derecho o psicología?", cat: "Intereses", dim: "S", weight: 1 },
+            { q: "¿Te atrae convencer a la gente sobre una nueva idea o producto?", cat: "Intereses", dim: "E", weight: 1 },
+            { q: "¿Eres la persona que siempre ordena los archivos en carpetas?", cat: "Intereses", dim: "C", weight: 1 },
+            { q: "¿Te gustaría instalar sistemas de energía solar en edificios?", cat: "Intereses", dim: "R", weight: 1 },
+            { q: "¿Te gustaría investigar la cura para enfermedades raras?", cat: "Intereses", dim: "I", weight: 1 },
+            { q: "¿Disfrutarías tocando un instrumento en una orquesta o banda?", cat: "Intereses", dim: "A", weight: 1 },
+            { q: "¿Te gustaría ser terapeuta de lenguaje para ayudar a otros?", cat: "Intereses", dim: "S", weight: 1 },
+            { q: "¿Te motiva competir contra otros para ser el mejor en ventas?", cat: "Intereses", dim: "E", weight: 1 },
+            { q: "¿Te gusta revisar reglamentos y asegurar que se cumplan?", cat: "Intereses", dim: "C", weight: 1 },
+
+            // HABILIDADES Y AUTOEFICACIA - 15 Preguntas
+            { q: "¿Qué tan capaz te sientes de aprender a usar herramientas de software complejo?", cat: "Habilidades", dim: "I", weight: 2 },
+            { q: "¿Te resulta fácil hablar en público sin perder el hilo de tus ideas?", cat: "Habilidades", dim: "E", weight: 2 },
+            { q: "¿Puedes detectar errores de lógica en un argumento rápidamente?", cat: "Habilidades", dim: "I", weight: 2 },
+            { q: "¿Eres bueno/a trabajando con tus manos para crear cosas precisas?", cat: "Habilidades", dim: "R", weight: 2 },
+            { q: "¿Qué tan bueno/a eres escuchando y entendiendo los problemas de otros?", cat: "Habilidades", dim: "S", weight: 2 },
+            { q: "¿Te consideras una persona con alta capacidad para el dibujo o la composición?", cat: "Habilidades", dim: "A", weight: 2 },
+            { q: "¿Eres capaz de mantener la calma y el orden en situaciones de caos?", cat: "Habilidades", dim: "C", weight: 2 },
+            { q: "¿Te sientes seguro/a tomando decisiones que afectan a todo un grupo?", cat: "Habilidades", dim: "E", weight: 2 },
+            { q: "¿Puedes entender diagramas técnicos con facilidad?", cat: "Habilidades", dim: "R", weight: 2 },
+            { q: "¿Qué tan rápido puedes aprender un nuevo idioma o sistema de signos?", cat: "Habilidades", dim: "I", weight: 1 },
+            { q: "¿Eres capaz de negociar para que ambas partes lleguen a un acuerdo?", cat: "Habilidades", dim: "E", weight: 1 },
+            { q: "¿Te resulta fácil imaginar espacios 3D en tu mente?", cat: "Habilidades", dim: "A", weight: 1 },
+            { q: "¿Puedes organizar un evento de principio a fin sin olvidar detalles?", cat: "Habilidades", dim: "C", weight: 1 },
+            { q: "¿Te sientes capaz de cuidar de la salud física de otra persona?", cat: "Habilidades", dim: "S", weight: 1 },
+            { q: "¿Eres bueno/a reparando dispositivos electrónicos?", cat: "Habilidades", dim: "R", weight: 1 },
+
+            // VALORES Y MOTIVADORES - 5 Preguntas
+            { q: "¿Para ti es vital que tu trabajo tenga un impacto positivo en la sociedad?", cat: "Valores", dim: "S", weight: 3 },
+            { q: "¿Tu principal objetivo es alcanzar la independencia financiera rápidamente?", cat: "Valores", dim: "E", weight: 3 },
+            { q: "¿Valoras más la estabilidad y seguridad que el riesgo creativo?", cat: "Valores", dim: "C", weight: 3 },
+            { q: "¿Te motiva ser reconocido como una autoridad en tu campo de estudio?", cat: "Valores", dim: "I", weight: 3 },
+            { q: "¿Necesitas libertad total en tus horarios y formas de trabajar?", cat: "Valores", dim: "A", weight: 3 },
+
+            // ESPECÍFICO: ORIENTACIÓN DEPORTIVA - 10 Preguntas
+            { q: "¿Te atrae la idea de entrenar a un equipo para alcanzar su máximo potencial?", cat: "Deportes", dim: "S", sub: "Dep", weight: 3 },
+            { q: "¿Te interesa la fisiología y cómo el cuerpo humano responde al ejercicio?", cat: "Deportes", dim: "I", sub: "Dep", weight: 3 },
+            { q: "¿Te gustaría gestionar un club deportivo o un estadio a nivel administrativo?", cat: "Deportes", dim: "E", sub: "Dep", weight: 3 },
+            { q: "¿Te imaginas diseñando planes de nutrición para atletas de élite?", cat: "Deportes", dim: "I", sub: "Dep", weight: 2 },
+            { q: "¿Disfrutarías analizando estadísticas de juego para mejorar tácticas?", cat: "Deportes", dim: "C", sub: "Dep", weight: 2 },
+            { q: "¿Te gustaría trabajar en la rehabilitación física de deportistas lesionados?", cat: "Deportes", dim: "S", sub: "Dep", weight: 2 },
+            { q: "¿Te atrae la tecnología aplicada al calzado o equipo deportivo?", cat: "Deportes", dim: "R", sub: "Dep", weight: 2 },
+            { q: "¿Te ves organizando grandes maratones o eventos deportivos masivos?", cat: "Deportes", dim: "E", sub: "Dep", weight: 2 },
+            { q: "¿Te interesa la psicología aplicada al rendimiento bajo presión en el deporte?", cat: "Deportes", dim: "S", sub: "Dep", weight: 1 },
+            { q: "¿Preferirías un trabajo donde la actividad física sea constante?", cat: "Deportes", dim: "R", sub: "Dep", weight: 1 }
+        ];
+
+        const CAREERS = [
+            // REALISTAS
+            { n: "Ingeniería Mecatrónica", c: ["R", "I"], d: "Diseño de robots y sistemas automáticos integrando mecánica y software.", t: "Uni" },
+            { n: "Arquitectura Bioclimática", c: ["R", "A"], d: "Diseño de espacios físicos que optimizan recursos naturales.", t: "Uni" },
+            { n: "Técnica en Energías Renovables", c: ["R", "C"], d: "Instalación y mantenimiento de sistemas fotovoltaicos y eólicos.", t: "Téc" },
+            // INVESTIGADORES
+            { n: "Biotecnología Genómica", c: ["I", "R"], d: "Investigación genética aplicada para el desarrollo de fármacos.", t: "Uni" },
+            { n: "Ciencia de Datos (IA)", c: ["I", "C"], d: "Análisis estadístico y creación de modelos predictivos complejos.", t: "Uni/Cert" },
+            { n: "Astronomía y Astrofísica", c: ["I", "A"], d: "Estudio teórico y observación del universo.", t: "Uni" },
+            // ARTÍSTICOS
+            { n: "Diseño de Experiencia (UX)", c: ["A", "I"], d: "Creación de interfaces digitales basadas en psicología del usuario.", t: "Uni/Cert" },
+            { n: "Artes Escénicas y Gestión Cultural", c: ["A", "E"], d: "Desempeño artístico y organización de eventos culturales.", t: "Uni" },
+            { n: "Animación Digital y VFX", c: ["A", "R"], d: "Creación de efectos visuales y personajes tridimensionales.", t: "Téc/Uni" },
+            // SOCIALES
+            { n: "Psicología Clínica", c: ["S", "I"], d: "Tratamiento y diagnóstico de la salud mental humana.", t: "Uni" },
+            { n: "Derecho Internacional", c: ["S", "E"], d: "Resolución de conflictos legales entre naciones y empresas.", t: "Uni" },
+            { n: "Trabajo Social y Gestión Comunitaria", c: ["S", "C"], d: "Planificación de programas de ayuda y desarrollo social.", t: "Uni" },
+            // EMPRENDEDORES
+            { n: "Estrategia de Negocios Digitales", c: ["E", "C"], d: "Liderazgo y optimización de empresas en entornos web.", t: "Uni" },
+            { n: "Marketing y Comunicación Política", c: ["E", "A"], d: "Gestión de imagen y persuasión en campañas públicas.", t: "Uni" },
+            { n: "Inversiones y Finanzas Globales", c: ["E", "I"], d: "Análisis de mercados de capitales y gestión de riesgos.", t: "Uni" },
+            // CONVENCIONALES
+            { n: "Ciberseguridad y Auditoría de Datos", c: ["C", "I"], d: "Protección de infraestructura crítica contra ataques digitales.", t: "Téc/Uni" },
+            { n: "Contabilidad y Finanzas Corporativas", c: ["C", "E"], d: "Gestión del flujo de caja y cumplimiento legal de empresas.", t: "Uni" },
+            { n: "Logística y Cadena de Suministro", c: ["C", "R"], d: "Organización eficiente del transporte y almacenes globales.", t: "Téc/Uni" },
+            // DEPORTIVAS (IDÓNEAS POR TRANSVERSALIDAD)
+            { n: "Ciencias del Deporte y Salud", c: ["S", "I"], d: "Especialista en entrenamiento físico, fisiología y bienestar.", t: "Uni", tag: "Dep" },
+            { n: "Gestión y Marketing Deportivo", c: ["E", "S"], d: "Administración de clubes, estadios y patrocinio atlético.", t: "Uni", tag: "Dep" },
+            { n: "Fisioterapia de Alto Rendimiento", c: ["S", "R"], d: "Rehabilitación física de lesiones en deportistas profesionales.", t: "Uni/Téc", tag: "Dep" },
+            { n: "Análisis de Rendimiento Deportivo", c: ["I", "C"], d: "Uso de Big Data para mejorar tácticas y fichajes de atletas.", t: "Cert", tag: "Dep" }
+        ];
+
+        // --- ESTADO Y LÓGICA ---
+        let currentIdx = 0;
+        let scores = { R:0, I:0, A:0, S:0, E:0, C:0 };
+        let sportBonus = 0;
+        let history = [];
+
+        function startApp() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = QUESTIONS[currentIdx];
+            document.getElementById('q-category').innerText = q.cat;
+            document.getElementById('q-text').innerText = q.q;
+            document.getElementById('q-counter').innerText = `${currentIdx + 1} / ${QUESTIONS.length}`;
+            
+            const progress = ((currentIdx + 1) / QUESTIONS.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            const opts = [
+                { t: "Me atrae mucho / Soy muy capaz", v: 1 },
+                { t: "Me atrae un poco / Capacidad media", v: 0.5 },
+                { t: "Neutral / Indiferente", v: 0 },
+                { t: "No me gusta / Nada capaz", v: -0.5 }
+            ];
+
+            opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-5 text-left border-2 border-slate-100 rounded-3xl hover:border-indigo-600 hover:bg-indigo-50 transition-all font-bold text-slate-700 flex items-center group fade-in";
+                btn.style.animationDelay = `${idx * 0.05}s`;
+                btn.innerHTML = `
+                    <div class="w-10 h-10 rounded-2xl bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center mr-4 transition-colors font-black text-xs">
+                        ${String.fromCharCode(65 + idx)}
+                    </div>
+                    <span>${opt.t}</span>
+                `;
+                btn.onclick = () => selectOption(opt.v);
+                container.appendChild(btn);
+            });
+
+            if (currentIdx > 0) {
+                document.getElementById('btn-back').classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                document.getElementById('btn-back').classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function selectOption(value) {
+            const q = QUESTIONS[currentIdx];
+            history.push({ scores: { ...scores }, sportBonus });
+            
+            const finalPoints = value * q.weight;
+            scores[q.dim] += finalPoints;
+            if (q.sub === "Dep") sportBonus += finalPoints;
+
+            if (currentIdx < QUESTIONS.length - 1) {
+                currentIdx++;
+                renderQuestion();
+            } else {
+                showProcessing();
+            }
+        }
+
+        function goBack() {
+            if (currentIdx > 0) {
+                currentIdx--;
+                const prev = history.pop();
+                scores = prev.scores;
+                sportBonus = prev.sportBonus;
+                renderQuestion();
+            }
+        }
+
+        function showProcessing() {
+            document.getElementById('screen-quiz').classList.add('hidden');
+            const main = document.querySelector('main');
+            const loader = document.createElement('div');
+            loader.className = "text-center space-y-8 fade-in";
+            loader.innerHTML = `
+                <div class="inline-block w-20 h-20 border-8 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                <div class="space-y-2">
+                    <h2 class="text-3xl font-black">Calculando Índice de Idoneidad...</h2>
+                    <p class="text-slate-400">Analizando compatibilidad con 25 áreas profesionales.</p>
+                </div>
+            `;
+            main.appendChild(loader);
+            setTimeout(() => {
+                loader.remove();
+                showResults();
+            }, 2500);
+        }
+
+        function showResults() {
+            document.getElementById('screen-results').classList.remove('hidden');
+            
+            const sorted = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+            const dominantKey = sorted[0][0];
+            const secondaryKey = sorted[1][0];
+            const dominant = RIASEC_MAP[dominantKey];
+
+            // UI Dominante
+            const domBox = document.getElementById('res-dominant-box');
+            domBox.style.backgroundColor = dominant.color;
+            document.getElementById('res-dominant-name').innerText = dominant.name;
+            document.getElementById('res-dominant-desc').innerText = dominant.desc;
+
+            // Radar Chart
+            const ctx = document.getElementById('resultChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Realista', 'Investigador', 'Artístico', 'Social', 'Emprendedor', 'Convencional'],
+                    datasets: [{
+                        label: 'Puntaje',
+                        data: [scores.R, scores.I, scores.A, scores.S, scores.E, scores.C],
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        borderColor: '#4f46e5',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#4f46e5'
+                    }]
+                },
+                options: {
+                    scales: { r: { beginAtZero: true, ticks: { display: false }, grid: { color: '#e2e8f0' } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Detalle Multidimensional
+            const detailGrid = document.getElementById('res-detail-grid');
+            detailGrid.innerHTML = sorted.slice(0, 4).map(([key, val]) => `
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center text-sm font-bold">
+                        <span class="text-slate-800">${RIASEC_MAP[key].name}</span>
+                        <span class="text-indigo-600">${Math.max(0, Math.round(val))} pts</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full" style="width: ${Math.min(100, (val/15)*100)}%; background-color: ${RIASEC_MAP[key].color}"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // ALGORITMO DE MATCHING PROFUNDO
+            const scoredCareers = CAREERS.map(c => {
+                let matchScore = 0;
+                c.c.forEach(dim => matchScore += scores[dim]);
+                let avg = matchScore / c.c.length;
+                let finalMatch = (avg / 15) * 100;
+                if (c.tag === "Dep" && sportBonus > 0) finalMatch += (sportBonus / 10) * 20;
+                return { ...c, compatibility: Math.min(98, Math.max(15, Math.round(finalMatch))) };
+            }).sort((a,b) => b.compatibility - a.compatibility);
+
+            const careerGrid = document.getElementById('res-careers-grid');
+            careerGrid.innerHTML = scoredCareers.slice(0, 4).map(c => `
+                <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-lg transition-all group">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex gap-2">
+                            <span class="text-[9px] font-black px-2 py-1 bg-indigo-50 text-indigo-600 rounded uppercase tracking-tighter">${c.t}</span>
+                            ${c.tag === 'Dep' ? '<span class="text-[9px] font-black px-2 py-1 bg-orange-100 text-orange-600 rounded uppercase tracking-tighter">Deporte</span>' : ''}
+                        </div>
+                        <span class="text-xs font-black text-emerald-500">${c.compatibility}% Idoneidad</span>
+                    </div>
+                    <h4 class="font-black text-slate-900 leading-tight mb-2 group-hover:text-indigo-600 transition-colors">${c.n}</h4>
+                    <p class="text-[11px] text-slate-500 leading-relaxed mb-4">${c.d}</p>
+                    <div class="flex gap-1">
+                        ${c.c.map(dim => `<span class="w-2 h-2 rounded-full" style="background-color: ${RIASEC_MAP[dim].color}" title="${RIASEC_MAP[dim].name}"></span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Plan de Acción
+            const actionPlan = document.getElementById('res-action-plan');
+            const plans = [
+                { t: "Contraste de Campo", d: `Analiza la malla curricular de ${scoredCareers[0].n} en tres universidades distintas.` },
+                { t: "Validación Híbrida", d: `Tu perfil combina ${RIASEC_MAP[dominantKey].name} con ${RIASEC_MAP[secondaryKey].name}. Busca roles que usen ambos.` },
+                { t: "Prueba Deportiva", d: sportBonus > 5 ? "Contacta a una federación o club para conocer el lado administrativo/científico del deporte." : "Explora cómo tu interés por el deporte puede ser un hobby de alto rendimiento." },
+                { t: "Entrevista de Carrera", d: `Busca a un egresado de ${scoredCareers[1].n} para entender el mercado laboral actual.` }
+            ];
+            actionPlan.innerHTML = plans.map(p => `
+                <div class="space-y-1">
+                    <h5 class="text-indigo-400 font-bold text-[10px] uppercase tracking-widest">${p.t}</h5>
+                    <p class="text-xs text-slate-400 leading-relaxed">${p.d}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
